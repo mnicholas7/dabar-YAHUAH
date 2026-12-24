@@ -4,6 +4,12 @@ Search **86 titles** offline from your terminal after setup. The **base 66 books
 
 Look up a verse, search part of a word, or compare editions. [Search all 86 titles in your browser](https://spectrascope.net/dabar/) without installing anything.
 
+**In the terminal**
+
+[![Dabar displays Colossians 3:23 and highlights a phrase in Proverbs 3:5 with one verse before and after](docs/dabar-terminal.png)](#start-here)
+
+**[In your browser](https://spectrascope.net/dabar/)**
+
 [![Dabar web search showing Proverbs 3:5 highlighted between verses 4 and 6, with the context selector and Copy passage button](docs/dabar-web-search.png)](https://spectrascope.net/dabar/)
 
 **No PDF downloads or conversion required.** The searchable text is ready to use. [How the books are prepared](#how-the-books-are-prepared) · [Search examples](#search-examples) · [Source credits](SOURCES.md)
