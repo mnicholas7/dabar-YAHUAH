@@ -4,6 +4,8 @@ Search **86 titles** offline from your terminal after setup. The **base 66 books
 
 Look up a verse, search part of a word, or compare editions. [Search all 86 titles in your browser](https://spectrascope.net/dabar/) without installing anything.
 
+[![Dabar web search showing Proverbs 3:5 highlighted between verses 4 and 6, with the context selector and Copy passage button](docs/dabar-web-search.png)](https://spectrascope.net/dabar/)
+
 **No PDF downloads or conversion required.** The searchable text is ready to use. [How the books are prepared](#how-the-books-are-prepared) · [Search examples](#search-examples) · [Source credits](SOURCES.md)
 
 ## Start here
