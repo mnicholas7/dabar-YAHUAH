@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Search the local Dâbar Yahuah edition by sentence."""
+from itertools import groupby
+import argparse, html, os, re, subprocess, sys, tempfile, unicodedata as u
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CACHE = ROOT / 'books/sentence.tsv'
+VCACHE = ROOT / 'books/verse.tsv'
+TITLES = """
+bereshi-h|Genesis|Berēšhīṯh|בראשית
+shemo-h|Exodus|Šhemōṯh|שמות
+wayyiqra|Leviticus|Wayyīqrā|ויקרא
+bemi-bar|Numbers|Bemīḏbar|במדבר
+debarim|Deuteronomy|Debārīm|דברים
+yahusha|Joshua|Yahusha|יהושע
+shoph-im|Judges|Šhōphṭīm|שפטים
+ru-th|Ruth|Rûth|רות
+*shemu-e-l|Samuel|Shemûêl|שמואל
+*mela-im|Kings|Melāḵīm|מלכים
+*dibre-ha-yamim|Chronicles|Dībrē ha Yāmīm|דברי הימים
+ezra|Ezra|Ezrâ|עזרא
+nechemya-hu|Nehemiah|Nechemyâh|נחמיה
+ester|Esther|Estēr|אסתר
+iyo-b|Job|Îyôb|איוב
+tehillim|Psalms|Tehīllīm|תהלים
+mishle|Proverbs|Mīšhlē|משלי
+qohele-h|Ecclesiastes|Qōheleṯh|קהלת
+shir-ha-shirim|Song of Solomon|Šhīr ha Šhīrīm|שיר השירים
+yeshaya-hu|Isaiah|Yashayâhû|ישעיהו
+yirmeya-hu|Jeremiah|Yirmeyâhû|ירמיהו
+e-ah|Lamentations|Ēḵāh|איכה
+yechezqe-l|Ezekiel|Yachezqêl|יחזקאל
+da-ni-ye-l|Daniel|Dânîyêl|דניאל
+ho-she-a|Hosea|Hôshêa|הושע
+yo-e-l|Joel|Yôêl|יואל
+amo-s|Amos|Âmôs|עמוס
+obadya-hu|Obadiah|Ôbadyâhû|עובדיהו
+yo-na-h|Jonah|Yônâh|יונה
+mi-yka-h|Micah|Mîykâh|מיכה
+nachu-m|Nahum|Nachûm|נחום
+cha-baqqu-q|Habakkuk|Chăbaqqûq|חבקוק
+tsephanya-hu|Zephaniah|Tsephanyâhû|צפניהו
+chaggay|Haggai|Chaggay|חגי
+zekarya-hu|Zechariah|Zakaryâhû|זכריהו
+mala-ki-y|Malachi|Malâkîy|מלאכי
+mattithya-hu|Matthew|Mattithyâhû|מתתיהו
+markos|Mark|Markos|Μάρκος
+loukas|Luke|Loukas|Λουκᾶς
+yo-cha-na-n|John|Yôchânân|יוחנן
+prasso|Acts|Prásso|πράσσω
+romeos|Romans|Rómĕos|Ῥωμαῖος
+*korinthios|Corinthians|Korínthios|Κορίνθιος
+galatis|Galatians|Galátis|Γαλάτης
+efesios|Ephesians|Efésios|Ἐφέσιος
+filippi|Philippians|Fílippi|Φίλιπποι
+kolosse|Colossians|Kolosse|Κολοσσαί
+*thessalonikefs|Thessalonians|Thessalonikéfs|Θεσσαλονικεύς
+*timotheos|Timothy|Timótheos|Τιμόθεος
+titos|Titus|Títos|Τίτος
+filimon|Philemon|Filímon|Φιλήμων
+eber|Hebrews|Eber|עבר
+yaa-qo-b|James|Yaăqôb|יעקב
+*ke-ph|Peter|Kêph|כף
+*yo-cha-na-n|John|Yôchânân|יוחנן
+yahu-da-h|Jude|Yahûdâh|יהודה
+apokalypsis|Revelation|Apokálypsis|ἀποκάλυψις
+"""
+def catalog():
+    for row in TITLES.strip().splitlines():
+        slug, english, title, script = row.split('|')
+        if slug.startswith('*'):
+            for n in range(1, 4 if english == 'John' else 3):
+                yield f'{n}-{slug[1:]}', (f'{n} {english}', f'{n} {title}', f'{n} {script}')
+        else:
+            yield slug, (english, title, script)
+
+BOOKS = dict(catalog())
+
+def fold(s):
+    s = s.casefold().replace('ı','i').replace('ӑ','a').replace('’',"'")
+    return ''.join(ch for ch in u.normalize('NFKD', s) if not u.combining(ch))
+
+def sentences(tokens):
+    start = 0
+    for i,(c,v,page,w) in enumerate(tokens):
+        if i+1 < len(tokens) and tokens[i+1][0] == c and not re.search(r'''[.!?]["'”’)]*$''',w):
+            continue
+        _,first,p,_ = tokens[start]
+        ref = f'{c}:{first}' + (f'–{v}' if first != v else '')
+        raw = ' '.join(t[3] for t in tokens[start:i+1])
+        raw = re.sub(r'\s+([\u0300-\u036f])', r'\1',raw)
+        yield ref,str(p),u.normalize('NFC',raw)
+        start = i+1
+
+ESTHER_LABEL = ' [Restored Word Bible © 2025 Truth Carriers Ministry, CC BY-NC-ND 4.0]'
+
+def verses(tokens):
+    # Preserve publication order, including nonnumeric verse suffixes.
+    for (c,v),group in groupby(tokens, key=lambda token: token[:2]):
+        items = list(group)
+        raw = ' '.join(t[3] for t in items)
+        raw = re.sub(r'\s+([\u0300-\u036f])', r'\1',raw)
+        yield f'{c}:{v}',str(items[0][2]),u.normalize('NFC',raw)
+
+def excerpt(s, query, full, whole):
+    def matches(key, term):
+        return key == term if whole else term in key
+
+    def wanted(key):
+        return any(matches(key, term) for term in query)
+
+    # Match on normalized words but display the original spelling.
+    parts = list(re.finditer(r"[\w\u0300-\u036f]+", s))
+    keys = [fold(m[0]) for m in parts]
+    hits = [i for i,k in enumerate(keys) if wanted(k)]
+    for i in hits:
+        if i + len(query) <= len(keys) and all(
+                matches(keys[i+j], term) for j,term in enumerate(query)):
+            hits = [i,i+len(query)-1]
+            break
+    if not full and len(s)>250 and hits:
+        lo,hi = hits[0],hits[-1]
+        while parts[hi].end()-parts[lo].start()<230 and (lo or hi<len(parts)-1):
+            lo,hi = max(0,lo-1),min(len(parts)-1,hi+1)
+        a,b = parts[lo].start() if lo else 0, parts[hi].end() if hi<len(parts)-1 else len(s)
+        s = ('… ' if a else '') + s[a:b] + (' …' if b<len(s) else '')
+    if sys.stdout.isatty() and 'NO_COLOR' not in os.environ:
+        s = re.sub(r'[\w\u0300-\u036f]+',lambda m: '\033[1;33m'+m[0]+'\033[0m' if wanted(fold(m[0])) else m[0],s)
+    return s
+
+import json
+ETH = ROOT / '.local' / 'ethiopian-f2728da'
+ECACHE = ETH / '.sentences.tsv'
+META = json.loads((ROOT / 'catalog.json').read_text(encoding='utf8'))
+ETITLES = META['titles']
+EXTRA = set('jub 1en 1esd 2esd tob jdt 1meq 2meq 3meq wis bar 4bar sir josip sinodos gess cov1 cov2 qal did'.split())
+ALIASES = {'enoch':'1en','kufale':'jub','jublee':'jub','gitsew':'gess',
+           'clement':'qal','ethiopic clement':'qal','joseph son of bengorion':'josip',
+           'ecclesiasticus':'sir','wisdom':'wis','1 covenant':'cov1','2 covenant':'cov2',
+           '1 dominos':'cov1','2 dominos':'cov2','ezra sutuel':'2esd',
+           '1 maccabees':'1meq','2 maccabees':'2meq','3 maccabees':'3meq'}
+PARTS = {'sirate tsion':('sinodos',38,42),'tizaz':('sinodos',1,37),
+         'abtilis':('sinodos',43,49),'tegsats':('prov',25,31),
+         'psalm 151':('ps',151,151),'susanna':('dan',13,13),
+         'bel and the dragon':('dan',14,14)}
+# Ethiopian Meqabyan are distinct from Greek Maccabees.
+def additional(k,c,v):
+    return (k in EXTRA or (k=='ps' and c==151) or (k=='esth' and c>10)
+            or (k=='dan' and (c>12 or c==3 and 24<=v<=91)))
+
+EVCACHE = ETH / '.verses.tsv'
+
+def extract(folder):
+    import re,html
+    files = (p for p in folder.glob('*.html') if p.stem.isdecimal())
+    for path in sorted(files,key=lambda p:int(p.stem)):
+        for verse,body in re.findall(r'<p class="v"><sup>([^<]+)</sup>(.*?)</p>',path.read_text(encoding='utf8'),re.S):
+            text = ' '.join(html.unescape(re.sub('<[^>]*>', '',body)).split())
+            if text:
+                yield (int(path.stem),verse,text)
+
+def build_eth(source,target):
+    total = 0
+    with target.open('w',encoding='utf8') as f:
+        for k in ETITLES:
+            tokens = []
+            for c,v,text in extract(source/k):
+                tokens.extend((c,v,'',w) for w in text.split())
+            if not tokens:
+                raise ValueError('Missing text for '+k)
+            for ref,_,s in (verses if target.name==EVCACHE.name else sentences)(tokens):
+                c,v = map(int,re.match(r'(\d+):(\d+)',ref).groups())
+                print(k,ref,int(additional(k,c,v)),s,fold(s),sep='\t',file=f)
+                total += 1
+    if target.name==EVCACHE.name and total!=44494:
+        raise ValueError('Incomplete Standard Edition index')
+
+REVISION = 'f2728da546aaf6a2cf2725991b5357c45cf27e0b'
+UPSTREAM = 'https://github.com/UCBF-Aether/aingel-chronicles-.git'
+
+def setup():
+    if ECACHE.exists() and EVCACHE.exists():
+        print('All three sources are installed.')
+        return
+    import shutil
+    if not shutil.which('git'):
+        sys.exit('Install Git 2.34+ and retry ./dabar --setup. The 66 bundled books work without Git.')
+    print('Getting Standard Edition chapters from Cory Brent’s GitHub repository…', flush=True)
+    ETH.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ETH.parent) as temp:
+        checkout = Path(temp)
+        def git(*args):
+            subprocess.run(['git',*args],cwd=checkout,check=True)
+        git('init','-q')
+        git('remote','add','origin',UPSTREAM)
+        git('sparse-checkout','set','--no-cone','/standard/*/*.html')
+        git('-c','remote.origin.promisor=true','-c','remote.origin.partialclonefilter=blob:none',
+            'fetch','-q','--depth=1','--filter=blob:none','origin',REVISION)
+        git('-c','remote.origin.promisor=true','checkout','-q','--detach','FETCH_HEAD')
+        output = checkout/'indexes'
+        output.mkdir()
+        for cache in (ECACHE,EVCACHE):
+            build_eth(checkout/'standard',output/cache.name)
+        ETH.mkdir(exist_ok=True)
+        for cache in (ECACHE,EVCACHE):
+            os.replace(output/cache.name,cache)
+    print('All three sources installed. Try ./dabar Enoch 1:1')
+
+
+def lookup(books,name):
+    return {k for k,t in books.items() if name in map(fold,(*t,k))}
+
+def passages(path,keys,part,extras):
+    # Filter before choosing neighbors. Do not bridge excluded passages.
+    with path.open(encoding='utf8') as f:
+        rows = []
+        previous = None
+        for line in f:
+            slug,ref,page,s,key = line.rstrip('\n').split('\t')
+            if slug not in keys:
+                continue
+            chapter = int(ref.split(':')[0])
+            blocked = (extras and page!='1') or (part and not part[1]<=chapter<=part[2])
+            section = (slug, (chapter>37,chapter>42) if slug=='sinodos' else None)
+            if rows and (blocked or section!=previous):
+                yield previous[0],rows
+                rows = []
+            if not blocked:
+                rows.append((ref,page,s,key or fold(s)))
+                previous = section
+        if rows:
+            yield previous[0],rows
+
+def windows(hits,size,before,after):
+    """Merge overlapping or adjacent groups without repeating context."""
+    start = end = None
+    for hit in hits:
+        lo,hi = max(0,hit-before),min(size,hit+after+1)
+        if end is not None and lo>end:
+            yield start,end
+            start = None
+        if start is None:
+            start = lo
+        end = hi
+    if start is not None:
+        yield start,end
+
+def heading(is_eth,slug,ref,page):
+    if is_eth:
+        en,*titles = ETITLES[slug]
+        chapter = int(ref.split(':')[0])
+        if slug=='sinodos':
+            titles.append('Tizaz' if chapter<=37 else 'Sirate Tsion' if chapter<=42 else 'Abtilis')
+        if slug=='prov' and chapter>=25:
+            titles.append('Tegsats')
+        print('  ·  '.join([en+' '+ref,*titles]))
+        note = ' · working translation' if slug in ('josip','cov1') else ''
+        print('[Aingel Chronicles · Standard Edition'+note+']')
+    else:
+        en,title,script = BOOKS[slug]
+        print(f'{en} {ref}  ·  {title}  ·  {script}  ·  PDF p. {page}')
+        print(ESTHER_LABEL.strip() if slug=='ester' else '[Dâbâr Yahuah · DYYS 2025]')
+
+
+def main():
+    if not CACHE.is_file() or not VCACHE.is_file():
+        sys.exit('Keep dabar alongside the books folder. Extract the complete archive.')
+    p = argparse.ArgumentParser(
+        prog='./dabar', usage='%(prog)s [options] WORD ... | %(prog)s [options] BOOK CHAPTER:VERSE | %(prog)s [options] --books',
+        description="""Match any part of each word in order. Case and accents are ignored in both
+searches and book names. For example, ruach matches Rûach.""",
+        formatter_class=argparse.RawDescriptionHelpFormatter, add_help=False,
+        epilog="""Examples
+  ./dabar Colossians 3:23           Read a single verse
+  ./dabar -b Colossians 3:23        Same lookup with --book
+  ./dabar -C 1 "1 John 4:8"         Include neighboring verses
+  ./dabar approv                    Find approve, approved, approving, etc.
+  ./dabar -w approve                Match only the whole word approve
+  ./dabar "let there be light"       Find a phrase
+  ./dabar -a faith works             Find both words in one sentence
+  ./dabar -b Tehillim -C 2 shepherd  Read two verses on either side
+  ./dabar -B 1 -A 3 watchers         One verse before, three after
+  ./dabar -s -C 2 "fear not"         Read two sentences on either side
+  ./dabar -c ethiopian --books       List the 81 grouped entries
+
+Save all matches with three verses on each side
+  ./dabar -C 3 -n 0 covenant > covenant.txt
+
+The match count stays in the terminal. Use >> to append to a file.
+Run ./dabar --setup once to add the Ethiopian books. See ./dabar --sources.""")
+    p.add_argument('phrase',nargs='*',metavar='WORD',help=argparse.SUPPRESS)
+    search = p.add_argument_group('Search')
+    search.add_argument('-b','--book',metavar='NAME',help='English, transliterated or original book name')
+    search.add_argument('-w','--whole',action='store_true',help='match whole words only')
+    search.add_argument('-a','--and',dest='every',action='store_true',help='match all words in any order')
+    search.add_argument('-n','--limit',metavar='N',type=int,default=10,help='limit matches (default 10, use 0 for all)')
+    search.add_argument('-f','--full',action='store_true',help='show long matches in full')
+    context = p.add_argument_group('Passage context', description="""Searches use sentences by default. Adding -B, -A or -C switches to
+whole verses unless you use -s. Overlapping passages appear once.
+The > marker identifies matches. Surrounding text does not count toward -n.""")
+    context.add_argument('-B','--before-context',dest='before',metavar='N',type=int,help='show N before each match')
+    context.add_argument('-A','--after-context',dest='after',metavar='N',type=int,help='show N after each match')
+    context.add_argument('-C','--context',metavar='N',type=int,help='show N on both sides (-B or -A overrides its side)')
+    units = context.add_mutually_exclusive_group()
+    units.add_argument('-s','--sentences',dest='unit',action='store_const',const='sentence',help='search and count sentences')
+    units.add_argument('-v','--verses',dest='unit',action='store_const',const='verse',help='search and count verses')
+    library = p.add_argument_group('Collections', description="""  mixed       Bundled 66 plus Ethiopian additions after setup (default)
+  dabar       Bundled 66, including Esther from the Restored Word Bible
+  ethiopian   Aingel Chronicles, Standard Edition
+  all         Both editions, including shared passages""")
+    library.add_argument('-c','--collection',metavar='NAME',choices=['mixed','ethiopian','dabar','all'],default='mixed',help='choose a collection')
+    library.add_argument('--books',action='store_true',help='list titles in the selected collection')
+    library.add_argument('--setup',action='store_true',help='install the Ethiopian collection locally using Git')
+    library.add_argument('--sources',action='store_true',help='show sources and reuse terms')
+    library.add_argument('-h','--help',action='help',help='show this guide')
+    if len(sys.argv) == 1:
+        p.print_help()
+        return
+    args = p.parse_args()
+    context = any(n is not None for n in (args.before,args.after,args.context))
+    if any(n is not None and n<0 for n in (args.before,args.after,args.context)):
+        p.error('context counts must be nonnegative')
+    before = args.before if args.before is not None else (args.context or 0)
+    after = args.after if args.after is not None else (args.context or 0)
+    unit = args.unit or ('verse' if context else 'sentence')
+    if args.sources:
+        print((ROOT/'SOURCES.md').read_text(encoding='utf8'))
+        return
+    if args.setup:
+        try:
+            setup()
+        except (OSError,ValueError,subprocess.CalledProcessError) as error:
+            sys.exit(f'Setup failed ({error}). The bundled books still work. Retry ./dabar --setup.')
+        return
+    mode = args.collection
+    installed = ECACHE.is_file() and EVCACHE.is_file()
+    if not installed:
+        if mode in ('ethiopian','all'):
+            p.error('Install the Ethiopian collection first with ./dabar --setup')
+        mode = 'dabar'
+    if args.books:
+        if mode in ('ethiopian','all'):
+            print('Aingel Chronicles · Standard Edition · Ethiopian collection')
+            for i,label in enumerate(META['groups'],1):
+                print(f'{i:2}. {label}')
+        if mode != 'ethiopian':
+            for slug,title in BOOKS.items():
+                print(' · '.join(title) + (ESTHER_LABEL if slug == 'ester' else ''))
+        if mode=='mixed':
+            for k,title in ETITLES.items():
+                if k in EXTRA:
+                    print(' · '.join(title)+' [Aingel Chronicles]')
+            print('Also included: Psalm 151, Esther 11–17, Daniel 3:24–91 and 13–14.')
+        return
+    if args.limit < 0:
+        p.error('limit must be nonnegative')
+    phrase = ' '.join(args.phrase).strip()
+    reference = None
+    match = re.fullmatch(r'(?:(.+?)\s+)?([0-9]+:[0-9]+)', phrase)
+    if match and not (args.book and match[1]):
+        args.book = args.book or match[1]
+        if not args.book:
+            p.error('Include a book name, for example ./dabar Colossians 3:23')
+        if args.unit == 'sentence':
+            p.error('Verse references cannot be combined with --sentences.')
+        unit = 'verse'
+        reference = match[2]
+    base,eth = set(BOOKS),set(ETITLES)
+    part = None
+    if args.book:
+        name = fold(args.book.strip())
+        name = {'psalm':'psalms','song of songs':'song of solomon'}.get(name,name)
+        base = lookup(BOOKS,name)
+        eth = lookup(ETITLES,name) | {k for k,t in ETITLES.items()
+            if any(t[0]==BOOKS[b][0] for b in base)}
+        part = PARTS.get(name)
+        if part:
+            eth = {part[0]}
+        elif name in ALIASES:
+            eth = {ALIASES[name]}
+        elif name=='meqabyan':
+            eth = {'1meq','2meq','3meq'}
+    if mode=='ethiopian':
+        base.clear()
+    if mode=='dabar':
+        eth.clear()
+    if not base and not eth:
+        p.error('Book unavailable. See --books or run --setup for the Ethiopian collection.')
+    query = re.findall(r'\w+',fold(phrase))
+    if not query:
+        p.error('Enter a word, phrase or reference, or use --books.')
+    paths = [(CACHE,VCACHE,base),(ECACHE,EVCACHE,eth)]
+    edge = r'\b' if args.whole else r'\w*'
+    terms = [edge + term + edge for term in query]
+    patterns = [re.compile(expr) for expr in (terms if args.every else [r'\W+'.join(terms)])]
+    count = 0
+    for sc,vc,keys in paths:
+        if not keys:
+            continue
+        is_eth = sc==ECACHE
+        path = vc if unit=='verse' else sc
+        for slug,rows in passages(path,keys,part if is_eth else None,
+                                  is_eth and mode=='mixed' and bool(base)):
+            if reference:
+                hits = [i for i,row in enumerate(rows) if row[0] == reference]
+            else:
+                hits = [i for i,(_,_,_,key) in enumerate(rows)
+                        if query[0] in key and all(rx.search(key) for rx in patterns)]
+            selected = hits[:max(0,args.limit-count)] if args.limit else hits
+            count += len(hits)
+            if not selected:
+                continue
+            if not context:
+                for i in selected:
+                    ref,page,s,_ = rows[i]
+                    heading(is_eth,slug,ref,page)
+                    print(s if reference else excerpt(s,query,args.full or args.every,args.whole),end='\n\n')
+                continue
+            marked = set(selected)
+            for lo,hi in windows(selected,len(rows),before,after):
+                ref,page = rows[lo][:2]
+                last = rows[hi-1]
+                if ref!=last[0]:
+                    ref += ' – '+last[0]
+                if not is_eth and page!=last[1]:
+                    page += '–'+last[1]
+                heading(is_eth,slug,ref,page)
+                for i in range(lo,hi):
+                    ref,_,s,_ = rows[i]
+                    marker = '>' if i in marked else ' '
+                    print(f'{marker} {ref:9} {excerpt(s,query,True,args.whole) if i in marked and not reference else s}')
+                print()
+    if reference and not count:
+        sys.exit(f'{args.book} {reference} was not found in the selected collection.')
+    shown = min(count,args.limit or count)
+    print(f'{shown} of {count} matching {unit}s' + (' (use -n 0 for all)' if shown<count else ''),file=sys.stderr)
+
+if __name__ == '__main__':
+    try:
+        main()
+    except BrokenPipeError:
+        pass

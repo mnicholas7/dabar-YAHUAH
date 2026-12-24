@@ -1,0 +1,481 @@
+{
+  "titles": {
+    "gen": [
+      "Genesis",
+      "Berēšhīṯh",
+      "בראשית"
+    ],
+    "exod": [
+      "Exodus",
+      "Šhemōṯh",
+      "שמות"
+    ],
+    "lev": [
+      "Leviticus",
+      "Wayyīqrā",
+      "ויקרא"
+    ],
+    "num": [
+      "Numbers",
+      "Bemīḏbar",
+      "במדבר"
+    ],
+    "deut": [
+      "Deuteronomy",
+      "Debārīm",
+      "דברים"
+    ],
+    "josh": [
+      "Joshua",
+      "Yahusha",
+      "יהושע"
+    ],
+    "judg": [
+      "Judges",
+      "Šhōphṭīm",
+      "שפטים"
+    ],
+    "ruth": [
+      "Ruth",
+      "Rûth",
+      "רות"
+    ],
+    "1sam": [
+      "1 Samuel",
+      "1 Shemûêl",
+      "1 שמואל"
+    ],
+    "2sam": [
+      "2 Samuel",
+      "2 Shemûêl",
+      "2 שמואל"
+    ],
+    "1kgs": [
+      "1 Kings",
+      "1 Melāḵīm",
+      "1 מלכים"
+    ],
+    "2kgs": [
+      "2 Kings",
+      "2 Melāḵīm",
+      "2 מלכים"
+    ],
+    "1chr": [
+      "1 Chronicles",
+      "1 Dībrē ha Yāmīm",
+      "1 דברי הימים"
+    ],
+    "2chr": [
+      "2 Chronicles",
+      "2 Dībrē ha Yāmīm",
+      "2 דברי הימים"
+    ],
+    "jub": [
+      "Jubilees",
+      "Yovelim",
+      "יובלים"
+    ],
+    "1en": [
+      "1 Enoch",
+      "Ḥanokh",
+      "חנוך"
+    ],
+    "ezra": [
+      "Ezra",
+      "Ezrâ",
+      "עזרא"
+    ],
+    "neh": [
+      "Nehemiah",
+      "Nechemyâh",
+      "נחמיה"
+    ],
+    "1esd": [
+      "1 Esdras"
+    ],
+    "2esd": [
+      "2 Esdras"
+    ],
+    "tob": [
+      "Tobit"
+    ],
+    "jdt": [
+      "Judith"
+    ],
+    "esth": [
+      "Esther",
+      "Estēr",
+      "אסתר"
+    ],
+    "1meq": [
+      "1 Meqabyan"
+    ],
+    "2meq": [
+      "2 Meqabyan"
+    ],
+    "3meq": [
+      "3 Meqabyan"
+    ],
+    "job": [
+      "Job",
+      "Îyôb",
+      "איוב"
+    ],
+    "ps": [
+      "Psalms",
+      "Tehīllīm",
+      "תהלים"
+    ],
+    "prov": [
+      "Proverbs",
+      "Mīšhlē",
+      "משלי"
+    ],
+    "wis": [
+      "Wisdom of Solomon"
+    ],
+    "eccl": [
+      "Ecclesiastes",
+      "Qōheleṯh",
+      "קהלת"
+    ],
+    "song": [
+      "Song of Songs",
+      "Šhīr ha Šhīrīm",
+      "שיר השירים"
+    ],
+    "isa": [
+      "Isaiah",
+      "Yashayâhû",
+      "ישעיהו"
+    ],
+    "jer": [
+      "Jeremiah",
+      "Yirmeyâhû",
+      "ירמיהו"
+    ],
+    "lam": [
+      "Lamentations",
+      "Ēḵāh",
+      "איכה"
+    ],
+    "bar": [
+      "Baruch"
+    ],
+    "4bar": [
+      "4 Baruch"
+    ],
+    "ezek": [
+      "Ezekiel",
+      "Yachezqêl",
+      "יחזקאל"
+    ],
+    "dan": [
+      "Daniel",
+      "Dânîyêl",
+      "דניאל"
+    ],
+    "hos": [
+      "Hosea",
+      "Hôshêa",
+      "הושע"
+    ],
+    "amos": [
+      "Amos",
+      "Âmôs",
+      "עמוס"
+    ],
+    "micah": [
+      "Micah",
+      "Mîykâh",
+      "מיכה"
+    ],
+    "joel": [
+      "Joel",
+      "Yôêl",
+      "יואל"
+    ],
+    "obad": [
+      "Obadiah",
+      "Ôbadyâhû",
+      "עובדיהו"
+    ],
+    "jonah": [
+      "Jonah",
+      "Yônâh",
+      "יונה"
+    ],
+    "nah": [
+      "Nahum",
+      "Nachûm",
+      "נחום"
+    ],
+    "hab": [
+      "Habakkuk",
+      "Chăbaqqûq",
+      "חבקוק"
+    ],
+    "zeph": [
+      "Zephaniah",
+      "Tsephanyâhû",
+      "צפניהו"
+    ],
+    "hag": [
+      "Haggai",
+      "Chaggay",
+      "חגי"
+    ],
+    "zech": [
+      "Zechariah",
+      "Zakaryâhû",
+      "זכריהו"
+    ],
+    "mal": [
+      "Malachi",
+      "Malâkîy",
+      "מלאכי"
+    ],
+    "sir": [
+      "Sirach"
+    ],
+    "josip": [
+      "Josippon"
+    ],
+    "matt": [
+      "Matthew",
+      "Mattithyâhû",
+      "מתתיהו"
+    ],
+    "mark": [
+      "Mark",
+      "Markos",
+      "Μάρκος"
+    ],
+    "luke": [
+      "Luke",
+      "Loukas",
+      "Λουκᾶς"
+    ],
+    "john": [
+      "John",
+      "Yôchânân",
+      "יוחנן"
+    ],
+    "acts": [
+      "Acts",
+      "Prásso",
+      "πράσσω"
+    ],
+    "rom": [
+      "Romans",
+      "Rómĕos",
+      "Ῥωμαῖος"
+    ],
+    "1cor": [
+      "1 Corinthians",
+      "1 Korínthios",
+      "1 Κορίνθιος"
+    ],
+    "2cor": [
+      "2 Corinthians",
+      "2 Korínthios",
+      "2 Κορίνθιος"
+    ],
+    "gal": [
+      "Galatians",
+      "Galátis",
+      "Γαλάτης"
+    ],
+    "eph": [
+      "Ephesians",
+      "Efésios",
+      "Ἐφέσιος"
+    ],
+    "phil": [
+      "Philippians",
+      "Fílippi",
+      "Φίλιπποι"
+    ],
+    "col": [
+      "Colossians",
+      "Kolosse",
+      "Κολοσσαί"
+    ],
+    "1thess": [
+      "1 Thessalonians",
+      "1 Thessalonikéfs",
+      "1 Θεσσαλονικεύς"
+    ],
+    "2thess": [
+      "2 Thessalonians",
+      "2 Thessalonikéfs",
+      "2 Θεσσαλονικεύς"
+    ],
+    "1tim": [
+      "1 Timothy",
+      "1 Timótheos",
+      "1 Τιμόθεος"
+    ],
+    "2tim": [
+      "2 Timothy",
+      "2 Timótheos",
+      "2 Τιμόθεος"
+    ],
+    "tit": [
+      "Titus",
+      "Títos",
+      "Τίτος"
+    ],
+    "phlm": [
+      "Philemon",
+      "Filímon",
+      "Φιλήμων"
+    ],
+    "heb": [
+      "Hebrews",
+      "Eber",
+      "עבר"
+    ],
+    "jas": [
+      "James",
+      "Yaăqôb",
+      "יעקב"
+    ],
+    "1pet": [
+      "1 Peter",
+      "1 Kêph",
+      "1 כף"
+    ],
+    "2pet": [
+      "2 Peter",
+      "2 Kêph",
+      "2 כף"
+    ],
+    "1jn": [
+      "1 John",
+      "1 Yôchânân",
+      "1 יוחנן"
+    ],
+    "2jn": [
+      "2 John",
+      "2 Yôchânân",
+      "2 יוחנן"
+    ],
+    "3jn": [
+      "3 John",
+      "3 Yôchânân",
+      "3 יוחנן"
+    ],
+    "jude": [
+      "Jude",
+      "Yahûdâh",
+      "יהודה"
+    ],
+    "rev": [
+      "Revelation",
+      "Apokálypsis",
+      "ἀποκάλυψις"
+    ],
+    "sinodos": [
+      "Sinodos"
+    ],
+    "gess": [
+      "Gessew"
+    ],
+    "cov1": [
+      "1 Book of the Covenant"
+    ],
+    "cov2": [
+      "2 Book of the Covenant"
+    ],
+    "qal": [
+      "Qalementos"
+    ],
+    "did": [
+      "Didascalia"
+    ]
+  },
+  "groups": [
+    "Genesis",
+    "Exodus",
+    "Leviticus",
+    "Numbers",
+    "Deuteronomy",
+    "Joshua",
+    "Judges",
+    "Ruth",
+    "1 Samuel, 2 Samuel",
+    "1 Kings, 2 Kings",
+    "1 Chronicles",
+    "2 Chronicles",
+    "Jubilees",
+    "1 Enoch",
+    "Ezra, Nehemiah",
+    "1 Esdras, 2 Esdras",
+    "Tobit",
+    "Judith",
+    "Esther",
+    "1 Meqabyan",
+    "2 Meqabyan, 3 Meqabyan",
+    "Job",
+    "Psalms",
+    "Proverbs 1–24",
+    "Tegsats (Proverbs 25–31)",
+    "Wisdom of Solomon",
+    "Ecclesiastes",
+    "Song of Songs",
+    "Isaiah",
+    "Jeremiah, Lamentations, Baruch, 4 Baruch",
+    "Ezekiel",
+    "Daniel",
+    "Hosea",
+    "Amos",
+    "Micah",
+    "Joel",
+    "Obadiah",
+    "Jonah",
+    "Nahum",
+    "Habakkuk",
+    "Zephaniah",
+    "Haggai",
+    "Zechariah",
+    "Malachi",
+    "Sirach",
+    "Josippon (Joseph son of Bengorion)",
+    "Matthew",
+    "Mark",
+    "Luke",
+    "John",
+    "Acts",
+    "Romans",
+    "1 Corinthians",
+    "2 Corinthians",
+    "Galatians",
+    "Ephesians",
+    "Philippians",
+    "Colossians",
+    "1 Thessalonians",
+    "2 Thessalonians",
+    "1 Timothy",
+    "2 Timothy",
+    "Titus",
+    "Philemon",
+    "Hebrews",
+    "1 Peter",
+    "2 Peter",
+    "1 John",
+    "2 John",
+    "3 John",
+    "James",
+    "Jude",
+    "Revelation",
+    "Sirate Tsion (Sinodos 38–42)",
+    "Tizaz (Sinodos 1–37)",
+    "Gitsew (Gessew)",
+    "Abtilis (Sinodos 43–49)",
+    "1 Book of the Covenant",
+    "2 Book of the Covenant",
+    "Ethiopic Clement (Qalementos)",
+    "Didascalia"
+  ]
+}
