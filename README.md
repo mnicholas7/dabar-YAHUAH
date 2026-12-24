@@ -1,6 +1,8 @@
 # dabar YAHUAH
 
-Look up a verse, search part of a word, or compare two editions from your terminal. The 66 bundled books work offline immediately. One setup command adds the Aingel Chronicles Standard Edition to your computer.
+Search **86 titles** offline from your terminal after setup. The **base 66 books** work immediately. One command adds **20 more titles** from the Aingel Chronicles Standard Edition, including 1 Enoch, Jubilees and Sirach.
+
+Look up a verse, search part of a word, or compare editions. [Search all 86 titles in your browser](https://spectrascope.net/dabar/) without installing anything.
 
 **No PDF downloads or conversion required.** The searchable text is ready to use. [How the books are prepared](#how-the-books-are-prepared) · [Search examples](#search-examples) · [Source credits](SOURCES.md)
 
@@ -37,9 +39,9 @@ python3 dabar -c all Colossians 3:23
 | The Restored Word Bible | We extracted Esther from pages 476–483 and added verse references for lookup. |
 | Aingel Chronicles, Standard Edition | `--setup` uses Git to fetch the publisher’s HTML chapters at a fixed revision. Python reads the numbered passages, builds local indexes in `.local/`, and removes the temporary checkout. |
 
-The 66 bundled books are stored in two tab-separated text files. [books/sentence.tsv](books/sentence.tsv) powers sentence searches. [books/verse.tsv](books/verse.tsv) powers direct lookups and verse context. Both include scripture text, book identifiers, references and original PDF page numbers.
+The base 66 books are stored in two tab-separated text files. [books/sentence.tsv](books/sentence.tsv) powers sentence searches. [books/verse.tsv](books/verse.tsv) powers direct lookups and verse context. Both include scripture text, book identifiers, references and original PDF page numbers.
 
-**Only the Aingel Chronicles collection needs a download during setup.** Afterward, all searches work offline. Running setup again skips an installed collection. If setup fails, check `git --version`, your internet connection and folder write access, then retry. The 66 bundled books remain available.
+**Only the Aingel Chronicles collection needs a download during setup.** Afterward, all searches work offline. Running setup again skips an installed collection. If setup fails, check `git --version`, your internet connection and folder write access, then retry. The base 66 books remain available.
 
 ## Search examples
 
@@ -64,7 +66,7 @@ Search ignores case and accents. By default it returns up to ten matching senten
 - **ethiopian** searches the Aingel Chronicles Standard Edition after setup.
 - **all** searches both editions after setup, including parallel passages.
 
-Use `-c` before the collection name. For example, `./dabar -c ethiopian --books` lists the 81 grouped entries.
+After setup, `./dabar --books` lists all 86 searchable titles. The Ethiopian edition groups them into **81 entries** under `./dabar -c ethiopian --books`. For example, it lists Ezra and Nehemiah together.
 
 ## Sharing
 
